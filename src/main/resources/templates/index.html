@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Document Chat</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; background-color: #f7f7f8; height: 100vh; overflow: hidden; }
+        .app { display: flex; height: 100vh; }
+
+        /* Sidebar */
+        .sidebar { width: 240px; background-color: #202123; color: white; padding: 20px; display: flex; flex-direction: column; }
+        .sidebar h2 { margin: 0 0 20px 0; font-size: 18px; color: #10a37f; }
+        .menu-item { padding: 12px 15px; margin-bottom: 8px; border-radius: 8px; cursor: pointer; transition: all 0.2s; border-left: 4px solid transparent; }
+        .menu-item:hover { background-color: #2d2e32; }
+        .menu-item.active { background-color: #343541; border-left-color: #10a37f; font-weight: 500; }
+
+        .main { flex: 1; display: flex; flex-direction: column; background-color: #f7f7f8; }
+        .section { display: none; height: 100%; flex-direction: column; }
+        .section.active { display: flex; }
+
+        /* Top Bar & Document Pill */
+        .top-bar { padding: 15px 25px; background-color: #fff; border-bottom: 1px solid #e5e5e5; display: flex; justify-content: space-between; align-items: center; }
+        .top-bar h1 { margin: 0; font-size: 20px; color: #1a1a1a; }
+
+        .upload-section { display: flex; align-items: center; gap: 12px; }
+        .file-pill {
+            background-color: #f0fdf4;
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid #dcfce7;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #166534;
+            max-width: 300px;
+            transition: all 0.3s ease;
+        }
+        #file-name-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .upload-btn { background: #10a37f; color: white; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: background 0.2s; }
+        .upload-btn:hover { background: #0d8a6a; }
+
+        /* Chat Layout */
+        .chat-container { flex: 1; overflow-y: auto; padding: 25px; scroll-behavior: smooth; display: flex; flex-direction: column; }
+        .chat-messages { max-width: 850px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+        .message { display: flex; margin-bottom: 24px; max-width: 85%; gap: 12px; }
+        .message.user { align-self: flex-end; flex-direction: row-reverse; }
+        .message.user .bubble { background-color: #10a37f; color: white; border-radius: 18px 18px 2px 18px; }
+        .message.ai .bubble { background-color: white; color: #2d2e32; border-radius: 18px 18px 18px 2px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid #e5e5e5; }
+        .bubble { padding: 12px 18px; line-height: 1.5; font-size: 15px; }
+        .avatar { font-size: 22px; }
+
+        /* Input Area */
+        .input-container { padding: 25px; background-color: #f7f7f8; }
+        .input-wrapper { max-width: 850px; margin: 0 auto; display: flex; gap: 10px; background: white; padding: 8px 12px; border-radius: 12px; border: 1px solid #e5e5e5; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+        .input-wrapper input { flex: 1; border: none; outline: none; font-size: 16px; padding: 8px; }
+        .input-wrapper button { background: #10a37f; color: white; border: none; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; }
+
+        /* Animations */
+        .dot { animation: blink 1.4s infinite; font-size: 20px; }
+        .dot:nth-child(2) { animation-delay: 0.2s; }
+        .dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes blink { 0% { opacity: .2; } 20% { opacity: 1; } 100% { opacity: .2; } }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="sidebar">
+        <h2>AI Reader</h2>
+        <div class="menu">
+            <div class="menu-item active" data-section="chat">💬 General Chat</div>
+            <div class="menu-item" data-section="document-chat">📄 Document Analysis</div>
+        </div>
+    </div>
+
+    <div class="main">
+        <div id="chat" class="section active">
+            <div class="top-bar"><h1>General Chat</h1></div>
+            <div class="chat-container" id="chat-container">
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message ai"><span class="avatar">🤖</span><div class="bubble">How can I help you today?</div></div>
+                </div>
+            </div>
+            <div class="input-container">
+                <form id="chat-form" class="input-wrapper">
+                    <input type="text" id="chat-input" placeholder="Message AI..." required autocomplete="off">
+                    <button type="submit">➤</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="document-chat" class="section">
+            <div class="top-bar">
+                <h1>Analysis</h1>
+                <div class="upload-section">
+                    <div class="file-pill" id="file-pill">
+                        <span>📄</span>
+                        <span id="file-name-text" th:text="${uploadedFile != null ? uploadedFile : 'No document uploaded'}"></span>
+                    </div>
+                    <input type="file" id="file-input" accept=".pdf,.doc,.docx,.txt" style="display: none;">
+                    <label for="file-input" class="upload-btn">Upload</label>
+                </div>
+            </div>
+            <div class="chat-container" id="doc-chat-container">
+                <div class="chat-messages" id="doc-chat-messages">
+                </div>
+            </div>
+            <div class="input-container">
+                <form id="doc-chat-form" class="input-wrapper">
+                    <input type="text" id="doc-chat-input" placeholder="Ask about the file..." required autocomplete="off">
+                    <button type="submit">➤</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const menuItems = document.querySelectorAll('.menu-item');
+    const sections = document.querySelectorAll('.section');
+    let hasWelcomed = false;
+
+    // --- Navigation Logic ---
+    menuItems.forEach(item => {
+        item.addEventListener('click', () => {
+            menuItems.forEach(i => i.classList.remove('active'));
+            sections.forEach(s => s.classList.remove('active'));
+            item.classList.add('active');
+
+            const target = item.getAttribute('data-section');
+            document.getElementById(target).classList.add('active');
+
+            if (target === 'document-chat' && !hasWelcomed) {
+                const currentFile = document.getElementById('file-name-text').innerText;
+                const msg = currentFile.includes("No document")
+                    ? "👋 Please upload a document to start analysis!"
+                    : `🤖 I'm ready to analyze **${currentFile}**. What would you like to know?`;
+                addMessage('doc-chat-messages', 'ai', msg);
+                hasWelcomed = true;
+            }
+            scrollToBottom(target === 'chat' ? 'chat-container' : 'doc-chat-container');
+        });
+    });
+
+    // --- UI Helper Functions ---
+    function scrollToBottom(id) {
+        const el = document.getElementById(id);
+        if(el) el.scrollTop = el.scrollHeight;
+    }
+
+    function addMessage(containerId, role, text) {
+        const container = document.getElementById(containerId);
+        const div = document.createElement('div');
+        div.className = `message ${role} fade-in`;
+        div.innerHTML = `<span class="avatar">${role === 'user' ? '👤' : '🤖'}</span><div class="bubble">${text}</div>`;
+        container.appendChild(div);
+        scrollToBottom(container.parentElement.id);
+    }
+
+    function toggleLoader(containerId, show) {
+        const container = document.getElementById(containerId);
+        if (show) {
+            const loader = document.createElement('div');
+            loader.id = 'loader';
+            loader.className = 'message ai fade-in';
+            loader.innerHTML = `<span class="avatar">🤖</span><div class="bubble">Thinking<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></div>`;
+            container.appendChild(loader);
+        } else {
+            const loader = document.getElementById('loader');
+            if (loader) loader.remove();
+        }
+        scrollToBottom(container.parentElement.id);
+    }
+
+    // --- API & File Logic ---
+    document.getElementById('file-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const nameLabel = document.getElementById('file-name-text');
+        const originalName = nameLabel.innerText;
+
+        // Show immediate processing status in UI
+        nameLabel.innerText = "⏳ Indexing " + file.name + "...";
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            const resp = await fetch('/upload', { method: 'POST', body: formData });
+            if (resp.ok) {
+                const data = await resp.json();
+                // Update with server-confirmed filename
+                nameLabel.innerText = data.fileName || file.name;
+                addMessage('doc-chat-messages', 'ai', `✅ **${file.name}** has been uploaded and indexed successfully.`);
+            } else {
+                throw new Error("Upload failed");
+            }
+        } catch (err) {
+            nameLabel.innerText = "❌ Upload Error";
+            setTimeout(() => nameLabel.innerText = originalName, 3000);
+            addMessage('doc-chat-messages', 'ai', "⚠️ Sorry, I couldn't process that file. Please try a different document.");
+        }
+    });
+
+    async function handleChat(inputId, msgContainerId, url) {
+        const input = document.getElementById(inputId);
+        const text = input.value.trim();
+        if (!text) return;
+
+        input.value = '';
+        addMessage(msgContainerId, 'user', text);
+        toggleLoader(msgContainerId, true);
+
+        try {
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            });
+            const data = await resp.json();
+            toggleLoader(msgContainerId, false);
+            addMessage(msgContainerId, 'ai', data.response);
+        } catch (err) {
+            toggleLoader(msgContainerId, false);
+            addMessage(msgContainerId, 'ai', "⚠️ Server Error. Check if your backend is running.");
+        }
+    }
+
+    // --- Form Event Listeners ---
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        handleChat('chat-input', 'chat-messages', '/api/chat');
+    });
+
+    document.getElementById('doc-chat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        handleChat('doc-chat-input', 'doc-chat-messages', '/api/document-chat');
+    });
+</script>
+</body>
+</html>

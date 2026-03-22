@@ -1,0 +1,115 @@
+# =========================
+
+# 🚫 Build files
+
+# =========================
+
+target/
+build/
+out/
+
+# =========================
+
+# 🚫 Logs
+
+# =========================
+
+*.log
+logs/
+*.out
+
+# =========================
+
+# 🚫 IDE files
+
+# =========================
+
+## IntelliJ
+
+.idea/
+*.iml
+
+## Eclipse
+
+.project
+.classpath
+.settings/
+
+## VS Code
+
+.vscode/
+
+# =========================
+
+# 🚫 OS files
+
+# =========================
+
+.DS_Store
+Thumbs.db
+
+# =========================
+
+# 🚫 Java
+
+# =========================
+
+*.class
+*.jar
+*.war
+*.ear
+
+# =========================
+
+# 🚫 Maven Wrapper logs
+
+# =========================
+
+.mvn/wrapper/maven-wrapper.jar
+
+# =========================
+
+# 🚫 Spring Boot
+
+# =========================
+
+application-local.yml
+application-dev.yml
+application-prod.yml
+
+# =========================
+
+# 🚫 Environment files
+
+# =========================
+
+.env
+
+# =========================
+
+# 🚫 AI / LLM / Vector DB
+
+# =========================
+
+# Ollama models (local)
+
+~/.ollama/
+
+# Chroma DB data (if using volume)
+
+chroma-data/
+
+# Embedding cache
+
+*.bin
+*.index
+
+# =========================
+
+# 🚫 Temporary files
+
+# =========================
+
+*.tmp
+*.swp
+*.bak
